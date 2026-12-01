@@ -9,6 +9,7 @@
  *   2. 目录名 ≠ frontmatter name —— `/st-xxx` 手势点不到它。
  *   3. 描述超过 catalogDescriptionMaxLength —— 末尾的「Use when …」被截掉。
  *   4. 正文里的 `/st-*` 指向不存在的技能 —— 模型照着做会扑空。
+ *   5. 残留未改名的 `ds-*` —— 与上游预设撞名，肉眼分辨不出是哪个包。
  *
  *   node scripts/verify-skills.mjs
  */
@@ -112,6 +113,20 @@ for (const [dir, text] of bodies) {
   }
 }
 
+// ---- 改名彻底性：不许残留上游的 ds-* 标识 ----
+// 镜像技能来源时漏跑改名是最容易复发的一类错误：技能照样能装载、能触发，
+// 只是与上游预设的同名技能撞在一起，人看不出加载的是哪一个。
+for (const [dir, text] of bodies) {
+  const hits = [...text.matchAll(/\bds-[a-z]/g)]
+  if (hits.length > 0) {
+    const sample = text.slice(Math.max(0, hits[0].index - 30), hits[0].index + 40).replace(/\n/g, ' ')
+    fail(
+      `preset/skills/${dir}/SKILL.md 里还有 ${hits.length} 处未改名的 ds-* 标识`,
+      `镜像技能来源后必须重跑改名（见 AGENTS.md 末尾命令）；首处附近：…${sample}…`
+    )
+  }
+}
+
 // ---- 技能目录里不该有非技能目录混进来 ----
 for (const dir of dirs) {
   if (!existsSync(join(SKILLS, dir, 'SKILL.md'))) {
@@ -133,7 +148,7 @@ notes.unshift(`  交叉引用：${referenced.size} 个 /st-* 手势`)
 for (const note of notes) console.log(note)
 
 if (failures.length === 0) {
-  console.log('✅ 技能目录校验通过：命名、描述长度、交叉引用一致')
+  console.log('✅ 技能目录校验通过：命名、描述长度、交叉引用、改名彻底')
   process.exit(0)
 }
 console.error(`\n❌ 技能目录校验失败（${failures.length} 项）\n`)

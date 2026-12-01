@@ -174,7 +174,7 @@ try {
   const firstBad = detail.split('\n').find((line) => line.includes('✖')) ?? ''
   fail(
     `预设行在当前宿主上加载不了${firstBad ? `：${firstBad.trim()}` : ''}`,
-    '跑 node scripts/verify-lines.mjs 看具体哪一行；没有宿主依赖树就 npm i --no-save @deepseek-ai/dsh@0.2.2-rc.1'
+    '跑 node scripts/verify-lines.mjs 看具体哪一行；没有宿主依赖树就装一份与桌面 App 同版本的 @deepseek-ai/dsh（版本见 App 的 Contents/Info.plist）'
   )
 }
 

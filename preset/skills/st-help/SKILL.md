@@ -1,6 +1,6 @@
 ---
 name: st-help
-description: "Pick the right skill from this pack for a task, and explain how the pack fits together. Use when the user asks which skill to use, what the pack contains, or types /st-help."
+description: "Pick the right deepseek-stack skill for a task and explain how the pack fits together. Use when the user asks which skill to use, what the pack contains, or types /st-help."
 ---
 
 # st-help

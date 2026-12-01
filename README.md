@@ -282,7 +282,7 @@ npm test
 | `node test/uninstall-guard.test.mjs` | 停用/卸载行为，25 条（正常退出不动文件、停用收指针、重装恢复、用户另选不覆盖、投影缓存只改预设字段） |
 | `node scripts/verify-lines.mjs` | **预设行契约**：每行的包/子路径在当前宿主上能否 resolve，config 键能否被该行的 `Config` 接受。没有宿主时用 `test/host-surface.json` 快照判定（宿主升级后重跑 `scripts/snapshot-host-surface.mjs`） |
 | `node scripts/verify-preset.mjs` | 装配完整性：include 路径 = 包名 + 目录、技能根走 baseUrl、目录上限容得下最长描述 |
-| `node scripts/verify-skills.mjs` | 技能合法性：frontmatter、目录名 ↔ `name`、描述长度、29 个 `/st-*` 交叉引用无死链 |
+| `node scripts/verify-skills.mjs` | 技能合法性：frontmatter、目录名 ↔ `name`、描述长度、29 个 `/st-*` 交叉引用无死链、无残留 `ds-*` 标识 |
 | `node scripts/verify-manifest.mjs` | manifest 与发包产物：白名单、`engines`、`npm pack` 实际内容 |
 | `node scripts/verify-mount.mjs` | 挂载：按真实安装形态铺进临时 profile，让宿主装载器解析两条相对路径，确认守卫与 include 都落在正确的文件上（9 项，没装 DSH 时 SKIP） |
 | `node scripts/verify-host-api.mjs` | 宿主私有契约：`agent/turn-stopping`、`agent.steer`、`session.snapshotEvents`、工具名注册表、`effect` 的 disposer 语义、停用 bundle 不动指针（9 项；桌面端以 asar 打包时打印解包命令后 SKIP） |
