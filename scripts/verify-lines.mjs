@@ -15,6 +15,7 @@ import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { findHostRoot } from './lib/find-host.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // 参数可以相对 cwd（人手动传）也可以相对包根（默认值）；绝对路径直接用
@@ -29,13 +30,6 @@ const PRESET = argPath === null
 const PRESET_DIR = dirname(PRESET)
 const SNAPSHOT_PATH = join(ROOT, 'test/host-surface.json')
 
-const CANDIDATES = [
-  process.env.DSH_ROOT,
-  join(ROOT, 'node_modules/@deepseek-ai/dsh'),
-  '/Applications/DeepSeek Harness.app/Contents/Resources/app/dsh',
-  '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh',
-].filter(Boolean)
-
 function usable(dir) {
   if (!existsSync(join(dir, 'package.json'))) return false
   try {
@@ -46,7 +40,8 @@ function usable(dir) {
   }
 }
 
-const HOST = CANDIDATES.find(usable)
+// 宿主发现统一走 scripts/lib/find-host.mjs（asar 形态会自动解包并缓存）
+const HOST = findHostRoot({ repoRoot: ROOT, isUsable: usable }).root ?? undefined
 const snapshot = existsSync(SNAPSHOT_PATH) ? JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8')) : null
 
 if (HOST === undefined && snapshot === null) {

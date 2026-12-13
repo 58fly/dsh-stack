@@ -22,33 +22,28 @@
  */
 
 import { readFileSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { findHostRoot } from './lib/find-host.mjs'
 
-/** 桌面版安装目录；DSH_ROOT 覆盖（CI 或非标准安装路径）。 */
-const CANDIDATES = [
-  process.env.DSH_ROOT,
-  '/Applications/DeepSeek Harness.app/Contents/Resources/app/dsh',
-  '/Applications/DeepSeek-Harness.app/Contents/Resources/app/dsh',
-].filter(Boolean)
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
-const root = CANDIDATES.find(candidate => existsSync(join(candidate, 'node_modules', '@deepseek-ai')))
-if (root === undefined) {
-  // 新版桌面端把 dsh 打进 app.asar，普通 node 读不进 asar 内部，所以这里必然
-  // 匹配不到 —— 不是没装，是装了却看不见。给出可执行的一步，而不是一句 SKIP。
-  const asarCandidates = [
-    '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar',
-    '/Applications/DeepSeek-Harness.app/Contents/Resources/app.asar',
-  ]
-  const asar = asarCandidates.find(candidate => existsSync(candidate))
-  if (asar !== undefined) {
-    console.log(`SKIP 宿主以 asar 打包，普通 node 读不进去：${asar}`)
-    console.log('     解包后指定 DSH_ROOT 再跑：')
-    console.log(`       npx @electron/asar extract "${asar}" /tmp/dsh-asar && DSH_ROOT=/tmp/dsh-asar/dsh node scripts/verify-host-api.mjs`)
-    process.exit(0)
-  }
-  console.log('SKIP 未找到 DSH 安装目录（设置 DSH_ROOT 可指定）；宿主契约校验只在装了 DSH 的机器上有意义')
+// 宿主发现统一走 scripts/lib/find-host.mjs（asar 形态会自动解包并缓存），
+// 不再自带一份 CANDIDATES —— 三份各自维护的候选表曾经让本脚本在 0.3.0 上
+// 静默退化成 SKIP，而 verify-mount 却已经能跑。
+const host = findHostRoot({
+  repoRoot: ROOT,
+  isUsable: dir => existsSync(join(dir, 'node_modules', '@deepseek-ai')),
+})
+
+if (host.root === null) {
+  // 找不到宿主是 CI 上的正常情况（没装 DSH），不该判失败；把降级原因打出来，
+  // 免得「装作跑过了」。能自动解包却解包失败时，find-host 也会给 reason。
+  console.log(`SKIP ${host.reason ?? '未找到 DSH 安装目录'}；宿主契约校验只在装了 DSH 的机器上有意义`)
   process.exit(0)
 }
+
+const root = host.root
 
 const PKG = join(root, 'node_modules', '@deepseek-ai')
 let pass = 0
@@ -107,10 +102,35 @@ check('agent.steer 存在且唤醒 next-step', () => {
 })
 
 // ---- 4. session.snapshotEvents 存在 ----
+//
+// 0.3.0 把实现搬离了 dsh-session：那个包只剩 src/session.ts 的 type-only 接口声明，
+// lib/index.js 里一个 `snapshotEvents(` 都没有。但方法在运行时依然存在、宿主自己也在调。
+// 所以判据是多证据 OR —— 定义在（老宿主）或调用在（新宿主），任一成立即算契约还在。
+// 两者都不成立才 FAIL，并把探过的文件和各自原因全列出来，免得下次升级又要手工考古。
+const SNAPSHOT_EVENTS_CALLS = [
+  ['dsh-agent-loop', 'lib/index.js'],
+  ['dsh-experimental-auto-review', 'lib/index.js'],
+]
+
 check('session.snapshotEvents 存在', () => {
+  const tried = []
   const text = source('dsh-session', 'lib/index.js')
-  must(text, 'snapshotEvents(', '方法定义')
-  return 'dsh-session/lib/index.js'
+  if (text.includes('snapshotEvents(')) return 'dsh-session/lib/index.js 有方法定义'
+  tried.push('dsh-session/lib/index.js：没有 `snapshotEvents(` 定义（0.3.0 起实现已搬走）')
+
+  for (const [pkg, file] of SNAPSHOT_EVENTS_CALLS) {
+    let text
+    try {
+      text = source(pkg, file)
+    } catch (error) {
+      tried.push(`${pkg}/${file}：${error.message}`)
+      continue
+    }
+    if (text.includes('session.snapshotEvents()')) return `${pkg}/${file} 有 session.snapshotEvents() 调用`
+    tried.push(`${pkg}/${file}：没有 \`session.snapshotEvents()\` 调用`)
+  }
+
+  throw new Error(`没有找到方法定义或调用 ——\n       ${tried.join('\n       ')}`)
 })
 
 // ---- 5. 工具名与守卫的默认列表一致 ----

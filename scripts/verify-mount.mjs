@@ -29,31 +29,21 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync, readFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { findHostRoot } from './lib/find-host.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-/** 桌面版安装目录；DSH_ROOT 覆盖（CI 或非标准安装路径）。与 verify-host-api 保持一致。 */
-const CANDIDATES = [
-  process.env.DSH_ROOT,
-  '/Applications/DeepSeek Harness.app/Contents/Resources/app/dsh',
-  '/Applications/DeepSeek-Harness.app/Contents/Resources/app/dsh',
-].filter(Boolean)
-
-const root = CANDIDATES.find(candidate => existsSync(join(candidate, 'node_modules', '@deepseek-ai')))
-if (root === undefined) {
-  const asarCandidates = [
-    '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar',
-    '/Applications/DeepSeek-Harness.app/Contents/Resources/app.asar',
-  ]
-  const asar = asarCandidates.find(candidate => existsSync(candidate))
-  if (asar !== undefined) {
-    console.log(`SKIP 宿主以 asar 打包，普通 node 读不进去：${asar}`)
-    console.log('     解包后指定 DSH_ROOT 再跑：')
-    console.log(`       npx @electron/asar extract "${asar}" /tmp/dsh-asar && DSH_ROOT=/tmp/dsh-asar/dsh node scripts/verify-mount.mjs`)
-  }
-  else {
-    console.log('SKIP 没找到 DSH 安装，跳过挂载校验（可用 DSH_ROOT 指定）')
-  }
+/**
+ * 宿主发现统一走 scripts/lib/find-host.mjs：DSH_ROOT → 仓库内 dsh → 桌面 App 目录 → app.asar（自动解包）。
+ * 本脚本的判据保持原样：能看见 node_modules/@deepseek-ai 就算宿主形状成立。
+ */
+const host = findHostRoot({
+  repoRoot: REPO_ROOT,
+  isUsable: dir => existsSync(join(dir, 'node_modules', '@deepseek-ai')),
+})
+const root = host.root
+if (root === null) {
+  console.log(`SKIP ${host.reason}`)
   process.exit(0)
 }
 
