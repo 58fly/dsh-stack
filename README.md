@@ -14,15 +14,17 @@ dsh-stack模式（`dsh-stack`）agent 预设，以可装卸 bundle 的形式分�
 | 29 个 `st-*` 技能 | 原样随包分发的技能目录 | `preset/skills/` |
 | 「改完必须跑验证」 | 轮次收尾检查：改了文件但之后没有成功检查 → 打回继续 | `preset/st-loop.mjs` |
 | 「同一修法错两次就停」 | 轮次收尾检查：连续 2 次失败 → 打回换前提 | `preset/st-loop.mjs` |
+| 英文技能描述 | 跟随宿主语言：中文界面显示中文描述，英文界面保持原文 | `preset/skill-i18n.mjs` |
 | `npx skills add` | DSH bundle（`cordis.patch.yml` + 预设声明） | 本目录 |
 
-除上述三处，工具目录、沙箱、审批、压缩、子代理都与内置 `standard` 预设逐行一致——本预设不改变 Agent 能做什么，只改变它的工作方式。
+除上述几处，工具目录、沙箱、审批、压缩、子代理都与内置 `standard` 预设逐行一致——本预设不改变 Agent 能做什么，只改变它的工作方式。
 
 ## 组成
 
 - `cordis.patch.yml` — bundle 补丁：插入一条 `@deepseek-ai/dsh-agent-preset` 声明（`preset-dsh-stack`，显示名「dsh-stack模式」，order 6）。
 - `preset/agent.cordis.yml` — 预设组合本体：人格、技能根、循环守卫、shell/文件/任务/目标/计划/压缩/委派等行。
 - `preset/st-loop.mjs` — 两个轮次收尾守卫（见下）。
+- `preset/skill-i18n.mjs` — 让 29 个技能的描述跟随宿主语言（中文界面显示中文描述，英文界面保持原文；复用宿主「语言」设置，`mode: auto`）。
 - `preset/skills/` — 技能来源的 29 个技能，逐字节保留。
 
 ## 安装
@@ -280,6 +282,7 @@ npm test
 | `node test/st-loop.test.mjs` | 守卫行为，17 条断言 |
 | `node test/preset.test.mjs` | 装配静态断言，15 条（人格在、守卫配置与模块默认值一致、禁用行没被改、提示词变量都在宿主注册表里、卸载守卫与预设 id 三处一致） |
 | `node test/uninstall-guard.test.mjs` | 停用/卸载行为，25 条（正常退出不动文件、停用收指针、重装恢复、用户另选不覆盖、投影缓存只改预设字段） |
+| `node test/skill-i18n.test.mjs` | 技能描述中文化，11 条（覆盖 29 个技能、mode 各分支、偏好切换后重新对账、销毁撤销注册） |
 | `node scripts/verify-lines.mjs` | **预设行契约**：每行的包/子路径在当前宿主上能否 resolve，config 键能否被该行的 `Config` 接受。没有宿主时用 `test/host-surface.json` 快照判定（宿主升级后重跑 `scripts/snapshot-host-surface.mjs`） |
 | `node scripts/verify-preset.mjs` | 装配完整性：include 路径 = 包名 + 目录、技能根走 baseUrl、目录上限容得下最长描述 |
 | `node scripts/verify-skills.mjs` | 技能合法性：frontmatter、目录名 ↔ `name`、描述长度、29 个 `/st-*` 交叉引用无死链、无残留 `ds-*` 标识 |

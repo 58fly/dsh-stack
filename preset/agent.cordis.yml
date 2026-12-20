@@ -153,6 +153,18 @@
   config:
     catalogDescriptionMaxLength: 400
 
+# skill-i18n — 让上面那 29 条描述跟随宿主语言。
+#
+# SKILL.md 的 description 是上游英文原文（不改）；本行用 ctx.skills.register()
+# 注册同名 runtime 技能（rank 250，压过 filesystem 的 300）把中文描述顶上去，
+# 正文仍读自 SKILL.md。语言复用宿主已有的 `locale.preference`（设置页 Language
+# 行），不另造设置页：mode=auto 时 preference 以 zh 开头就用中文，否则回落英文
+# 原文（不注册任何东西）。切换语言后监听 settings/document-updated 重新对账。
+- id: skill-i18n
+  name: ./skill-i18n.mjs
+  config:
+    mode: auto
+
 # ── goals ───────────────────────────────────────────────────────────────────
 
 # Only the model-facing tool; the goal SERVICE and its driver are host-plane.

@@ -14,15 +14,17 @@ Repository: [58fly/dsh-stack](https://github.com/58fly/dsh-stack) · Skills from
 | 29 `st-*` skills | Skill directory shipped as-is | `preset/skills/` |
 | "Verify after every change" | Turn-boundary check: files edited but no successful check afterwards → sent back | `preset/st-loop.mjs` |
 | "Stop after the same fix fails twice" | Turn-boundary check: 2 consecutive failures → sent back to re-examine the premise | `preset/st-loop.mjs` |
+| English skill descriptions | Follow the host language: Chinese descriptions on a Chinese UI, upstream English otherwise | `preset/skill-i18n.mjs` |
 | `npx skills add` | A DSH bundle (`cordis.patch.yml` + preset declaration) | this repo |
 
-Apart from those three points the tool catalog, sandbox, approvals, compaction and delegation match the built-in `standard` preset row for row — this preset does not change what an agent can do, only how it works.
+Apart from those points the tool catalog, sandbox, approvals, compaction and delegation match the built-in `standard` preset row for row — this preset does not change what an agent can do, only how it works.
 
 ## Layout
 
 - `cordis.patch.yml` — the bundle patch: inserts one `@deepseek-ai/dsh-agent-preset` declaration (`preset-dsh-stack`, display name `dsh-stack模式`, order 6).
 - `preset/agent.cordis.yml` — the composition itself: persona, skill root, loop guard, shell/file/task/goal/plan/compaction/delegation rows.
 - `preset/st-loop.mjs` — the two turn-boundary guards (below).
+- `preset/skill-i18n.mjs` — makes the 29 skill descriptions follow the host language (Chinese descriptions on a Chinese UI, upstream English on an English UI; reuses the host's Language setting, `mode: auto`).
 - `preset/skills/` — the 29 skills from the pack, byte-for-byte.
 
 ## Install
@@ -281,6 +283,7 @@ npm test
 | `node test/st-loop.test.mjs` | Guard behaviour, 17 assertions |
 | `node test/preset.test.mjs` | Static assembly assertions, 15 (persona present, guard config matches module defaults, disabled rows untouched, prompt variables all registered by the host, uninstall guard agrees with the preset id in all three places) |
 | `node test/uninstall-guard.test.mjs` | Disable/uninstall behaviour, 25 (a normal exit writes nothing, disabling retracts the pointer, re-installing restores it, a user-chosen preset is never overwritten, session caches keep everything but the preset field) |
+| `node test/skill-i18n.test.mjs` | Skill description localisation, 11 (all 29 skills covered, every mode branch, re-sync on preference change, registrations revoked on dispose) |
 | `node scripts/verify-lines.mjs` | **Preset line contract**: whether each line's package/subpath resolves on the current host and whether its `Config` accepts the keys we pass. Falls back to the `test/host-surface.json` specifier snapshot when no host is readable (regenerate with `scripts/snapshot-host-surface.mjs` after a host upgrade) |
 | `node scripts/verify-preset.mjs` | Assembly integrity: include path = package name + directory, skill root derived from baseUrl, cap fits the longest description |
 | `node scripts/verify-skills.mjs` | Skill validity: frontmatter, directory ↔ `name`, description length, no dead `/st-*` cross-references, no leftover `ds-*` identifiers |
